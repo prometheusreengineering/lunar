@@ -18,5 +18,5 @@ version, loader and Lunar build. CI starts every Forge and Fabric version Lunar 
       `com.moonsworth.lunar`), use `remap = false`, are listed in `prometheus.lunar.mixins.json`, and their targets
       exist in the current Lunar build (`MixinTargetsTest` checks them).
 - [ ] Replies go through `Replies.reply`, never `rpcCallback.run`.
-- [ ] I followed the [AI policy](https://github.com/prometheusreengineering/minecraft-lunar/blob/main/CONTRIBUTING.md#ai): I wrote or understand every line, and I'm the one discussing
+- [ ] I followed the [AI policy](https://github.com/prometheusreengineering/lunar/blob/main/CONTRIBUTING.md#ai): I wrote or understand every line, and I'm the one discussing
       this PR.

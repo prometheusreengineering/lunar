@@ -4,12 +4,12 @@
   verity_profile.py [<target>...]
 
 Run from the repository root, with target/ (the patch), loader/ (stage 0, the core and patches.json) and replay/
-(minecraft-lunar-data's snapshot) from the build job already downloaded. The targets are the snapshot's
+(lunar-data's snapshot) from the build job already downloaded. The targets are the snapshot's
 lunar_client.py's (1.21.11-fabric), all of them by default. The ones named are also downloaded, into lunar/, with
 lunar-launch.jar, which starts them: a test job names the ones it runs, and planning needs none.
 
 The game only gets stage 0 (verity.json's mods); the core and the patch come from the paths below, as
--Dprometheus.core.path and -Dprometheus.patch.minecraft-lunar.path, and the core reads patches.json from the
+-Dprometheus.core.path and -Dprometheus.patch.lunar.path, and the core reads patches.json from the
 prometheus folder's cache, offline, so a run never asks GitHub for anything.
 
 Each game gets its own prometheus folder: ./prometheus is copied to .prometheus in its game directory, which
@@ -63,6 +63,8 @@ def main(names):
         "-Dprometheus.folder=" + FOLDER,
         "-Dprometheus.offline=true",
         "-Dprometheus.core.path=%s/loader/prometheus-core.jar" % root,
+        "-Dprometheus.patch.lunar.path=%s/%s" % (root, patch.replace(os.sep, "/")),
+        # its name in patches.json before the repository was renamed
         "-Dprometheus.patch.minecraft-lunar.path=%s/%s" % (root, patch.replace(os.sep, "/")),
     ]
     if os.path.isfile("jacoco/jacocoagent.jar"):

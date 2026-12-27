@@ -42,7 +42,7 @@ jobs:
       # The patch compiles against Lunar's own jar, the same for every version it ships.
       - name: Fetch lunar.jar
         run: |
-          curl -fsSL --retry 5 --retry-all-errors -o lib/lunar_client.py https://raw.githubusercontent.com/prometheusreengineering/minecraft-lunar-data/main/scripts/lunar_client.py
+          curl -fsSL --retry 5 --retry-all-errors -o lib/lunar_client.py https://raw.githubusercontent.com/prometheusreengineering/lunar-data/main/scripts/lunar_client.py
           python3 -I lib/lunar_client.py jar lib/lunar.mock.jar
 
       # Build and test before releasing, so a failing build releases nothing.
@@ -64,5 +64,5 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" dist/* --clobber
           else
-            gh release create "$GITHUB_REF_NAME" dist/* --title "minecraft-lunar $VERSION" "$@"
+            gh release create "$GITHUB_REF_NAME" dist/* --title "lunar $VERSION" "$@"
           fi

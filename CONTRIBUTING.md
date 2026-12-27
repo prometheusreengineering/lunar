@@ -6,7 +6,7 @@ Want help contributing? Join the [Discord](https://discord.gg/BFDWmPfmXg)!
 
 We patch Lunar's websocket RPC stubs (`com.lunarclient.websocket.*Service.Stub`) instead of its client code, since
 everything under `com.moonsworth.lunar` is obfuscated and changes between builds. The patch has no loader entry points
-or mod metadata: the [Prometheus loader](https://github.com/prometheusreengineering/prometheus-minecraft) adds the jar
+or mod metadata: the [Prometheus loader](https://github.com/prometheusreengineering/prometheus) adds the jar
 to the game's class path, registers `prometheus.lunar.mixins.json` and calls
 [`PrometheusLunar`](src/main/java/ing/prometheusreengineer/minecraft/lunar/PrometheusLunar.java) (declared in
 `META-INF/services`), which must never touch Lunar's classes.
@@ -20,7 +20,7 @@ Prometheus compiles against Lunar's own `lunar.jar`, which you put at `lib/lunar
 build from Lunar's launch API, the same way CI does:
 
 ```bash
-curl -fsSL -o lib/lunar_client.py https://raw.githubusercontent.com/prometheusreengineering/minecraft-lunar-data/main/scripts/lunar_client.py
+curl -fsSL -o lib/lunar_client.py https://raw.githubusercontent.com/prometheusreengineering/lunar-data/main/scripts/lunar_client.py
 python3 lib/lunar_client.py jar lib/lunar.mock.jar
 mvn -B package
 ```
@@ -31,18 +31,18 @@ fails when a Lunar update moves a target.
 
 On every pull request, CI also starts the patch in game on every Forge and Fabric version Lunar ships, on Linux and
 Windows ([Verity](https://github.com/prometheusreengineering/verity)). The games play signed in to a recorded session of
-Lunar's real servers ([minecraft-lunar-data](https://github.com/prometheusreengineering/minecraft-lunar-data)), so pull
+Lunar's real servers ([lunar-data](https://github.com/prometheusreengineering/lunar-data)), so pull
 requests from forks run it too. The Tests, Games and Coverage checks on the pull request show the results, and the
 Coverage check marks the lines your change added that nothing ran.
 
 ### Running it in game
 
-1. Install the [Prometheus loader](https://github.com/prometheusreengineering/prometheus-minecraft/releases/latest)
+1. Install the [Prometheus loader](https://github.com/prometheusreengineering/prometheus/releases/latest)
    in Lunar's mods folder for the version you test, e.g. `~/.lunarclient/profiles/1.21/mods/fabric-1.21.11/`.
 2. In Lunar's launcher settings, add this JVM argument, so the loader takes your build instead of downloading the
    released patch:
    ```
-   -Dprometheus.patch.minecraft-lunar.path=<this repo>/target/prometheus-<version>-lunar.jar
+   -Dprometheus.patch.lunar.path=<this repo>/target/prometheus-<version>-lunar.jar
    ```
    Add `-Dprometheus.debug=true` for debug lines too.
 3. Start the game. The patch logs to `logs/lunar.log` in the Prometheus folder (`%APPDATA%\.minecraft\prometheus` on

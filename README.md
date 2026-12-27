@@ -1,13 +1,13 @@
-# minecraft-lunar
+# lunar
 
-A [Prometheus](https://github.com/prometheusreengineering/prometheus-minecraft) patch for Lunar Client that unlocks every
+A [Prometheus](https://github.com/prometheusreengineering/prometheus) patch for Lunar Client that unlocks every
 cosmetic, emote, spray and badge in your game, plus Lunar+ and staff mods.
 
-[![Download Count](https://img.shields.io/github/downloads/prometheusreengineering/minecraft-lunar/total?style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/releases/)
+[![Download Count](https://img.shields.io/github/downloads/prometheusreengineering/lunar/total?style=for-the-badge)](https://github.com/prometheusreengineering/lunar/releases/)
 [![Discord](https://img.shields.io/discord/1197794960985043034?style=for-the-badge&label=Discord&color=rgb(88%2C%20101%2C%20242)%20)](https://discord.gg/BFDWmPfmXg)
-[![Unit tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-lunar%2Fbadges%2Funit-tests.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/actions/workflows/verity.yml)
-[![Verity](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-lunar%2Fbadges%2Fgames.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/actions/workflows/verity.yml)
-[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Fminecraft-lunar%2Fbadges%2Fcoverage.json&style=for-the-badge)](https://github.com/prometheusreengineering/minecraft-lunar/actions/workflows/verity.yml)
+[![Unit tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Flunar%2Fbadges%2Funit-tests.json&style=for-the-badge)](https://github.com/prometheusreengineering/lunar/actions/workflows/verity.yml)
+[![Verity](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Flunar%2Fbadges%2Fgames.json&style=for-the-badge)](https://github.com/prometheusreengineering/lunar/actions/workflows/verity.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fprometheusreengineering%2Flunar%2Fbadges%2Fcoverage.json&style=for-the-badge)](https://github.com/prometheusreengineering/lunar/actions/workflows/verity.yml)
 
 ## Compatibility
 
@@ -21,7 +21,7 @@ Prometheus can't run there.
 
 > [!IMPORTANT]
 > This repo's releases aren't for you to download: they're for the
-> [Prometheus loader](https://github.com/prometheusreengineering/prometheus-minecraft/releases/latest), which installs
+> [Prometheus loader](https://github.com/prometheusreengineering/prometheus/releases/latest), which installs
 > them for you.
 
 ## Features

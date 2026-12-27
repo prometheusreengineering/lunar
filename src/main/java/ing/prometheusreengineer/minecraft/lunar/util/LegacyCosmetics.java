@@ -28,7 +28,7 @@ import java.util.regex.Pattern;
  * files the game reads when it starts, so this puts the missing entries back into those files first. The launcher
  * downloads a changed list again before the next launch, so nothing is left behind without the patch.
  * <p>
- * What's gone comes from minecraft-lunar-data, whose record workflow compares Lunar's lists several times a day.
+ * What's gone comes from lunar-data, whose record workflow compares Lunar's lists several times a day.
  * {@code OS.getConfigFolder()/lunar/gone.json} is the last copy downloaded: a launch uses that one and downloads the next
  * in the background once Lunar logs in, so it never waits for the network.
  * <p>
@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
 public final class LegacyCosmetics {
     private static final Log log = Log.get("lunar", "cosmetics");
     static final String DOWNLOAD_URL =
-            "https://raw.githubusercontent.com/prometheusreengineering/minecraft-lunar-data/main/gone.json";
+            "https://raw.githubusercontent.com/prometheusreengineering/lunar-data/main/gone.json";
     /** Lunar's own argument; a path may have spaces, so it ends where the next argument starts. */
     private static final Pattern TEXTURES_DIR = Pattern.compile("--texturesDir (.+?)(?= --|$)");
     //the lists that are one array of entries with an id
