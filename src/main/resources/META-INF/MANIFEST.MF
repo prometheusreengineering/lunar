@@ -1,4 +1,5 @@
 Manifest-Version: 1.0
 Automatic-Module-Name: prometheus.lunar
 FMLModType: GAMELIBRARY
-MixinConfigs: prometheus.lunar.mixins.json
+MixinConfigs: prometheus.lunar.mixins.json,prometheus.lunar.standalone.
+ mixins.json

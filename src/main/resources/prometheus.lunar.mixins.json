@@ -1,6 +1,7 @@
 {
     "required": false,
     "package": "ing.prometheusreengineer.minecraft.lunar.mixin",
+    "plugin": "ing.prometheusreengineer.minecraft.lunar.RuntimePlugin",
     "compatibilityLevel": "JAVA_8",
     "mixins": [
         "com.lunarclient.websocket.badge.v1.MixinBadgeService$Stub",
