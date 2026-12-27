@@ -24,7 +24,12 @@ public class StaffMods {
 
     //staff mod classes are tiny, this skips reading most of the others
     private static final int MAX_CLASS_SIZE = 4096;
-    private static final byte[] XRAY = "Xray".getBytes(StandardCharsets.UTF_8);
+    //its name, its constructor and its setter: the Xray mod's own classes have the name too, and mustn't be loaded early
+    private static final byte[][] SHAPE = {
+            "Xray".getBytes(StandardCharsets.UTF_8),
+            "(Ljava/lang/String;I)V".getBytes(StandardCharsets.UTF_8),
+            "(Z)V".getBytes(StandardCharsets.UTF_8)
+    };
 
     //package-private: tests set it so their logins don't search lunar's classes
     static boolean started;
@@ -73,11 +78,11 @@ public class StaffMods {
         List<StaffMod> staffMods = new ArrayList<>();
 
         try {
-            for (Class<?> candidate : LunarClasses.find(classLoader, MAX_CLASS_SIZE, XRAY)) {
+            for (Class<?> candidate : LunarClasses.find(classLoader, MAX_CLASS_SIZE, SHAPE)) {
                 try {
                     staffMods.addAll(fromClass(candidate));
                 } catch (LinkageError e) {
-                    // the Xray mod's own classes match too, and can name classes this class path doesn't have
+                    // another class that matches can name classes this class path doesn't have
                     log.debug("staff mods: skipped %s: %s", candidate.getName(), e.toString());
                 }
             }

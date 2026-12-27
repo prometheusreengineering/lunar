@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.net.JarURLConnection;
 import java.net.URL;
 import java.net.URLConnection;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -28,6 +29,9 @@ final class LunarClasses {
 
     /** In every Fabric mod's jar, and not in {@code lunar.jar}. */
     private static final String MOD = "fabric.mod.json";
+
+    /** In the class file of every mixin, which can't be loaded as a class. */
+    private static final byte[] MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;".getBytes(StandardCharsets.UTF_8);
 
     private LunarClasses() {}
 
@@ -62,13 +66,18 @@ final class LunarClasses {
                 if (!name.startsWith(OWN) || name.startsWith(LIBRARIES) || !name.endsWith(".class")) {
                     continue;
                 }
-                if (entry.getSize() > maxSize || !containsAll(read(jar, entry), needles)) {
+                if (entry.getSize() > maxSize) {
+                    continue;
+                }
+                byte[] bytes = read(jar, entry);
+                if (!containsAll(bytes, needles) || contains(bytes, MIXIN)) {
                     continue;
                 }
                 String className = name.substring(0, name.length() - ".class".length()).replace('/', '.');
                 try {
                     found.add(Class.forName(className, false, classLoader));
-                } catch (ClassNotFoundException | LinkageError e) {
+                } catch (ClassNotFoundException | LinkageError | RuntimeException e) {
+                    //fabric's class loader throws a RuntimeException when a mixin into the class fails
                     log.debug("classes: skipped %s: %s", className, e.toString());
                 }
             }
