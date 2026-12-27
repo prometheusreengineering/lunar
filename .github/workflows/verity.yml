@@ -2,10 +2,10 @@ name: Verity
 
 # Builds the patch, then starts Lunar Client with it on every Forge and Fabric version Lunar ships (its other modules load
 # no mods), headless on Linux and Windows, with Verity, and checks in game that the patch works (verity/GameChecks.java).
-# Verity can't install Lunar: minecraft-lunar-data's lunar_client.py downloads it from Lunar's launch API, the way Lunar's
+# Verity can't install Lunar: lunar-data's lunar_client.py downloads it from Lunar's launch API, the way Lunar's
 # launcher does.
 #
-# Every game plays signed in, to a recording of the real one: minecraft-lunar-data signs plain Lunar in with a test
+# Every game plays signed in, to a recording of the real one: lunar-data signs plain Lunar in with a test
 # account a few times a day, and publishes what Lunar's servers answered, without the account's own data. Each test job
 # replays it on loopback, and fails if anything the patch answers itself (cosmetics, emotes, sprays and badges) reached
 # it. So this workflow needs no account, no token and no environment, and pull requests, forks
@@ -39,7 +39,7 @@ on:
   workflow_dispatch:
     inputs:
       loader_ref:
-        description: "Build the Prometheus loader from this prometheus-minecraft branch, tag or commit (empty: its latest release)"
+        description: "Build the Prometheus loader from this branch, tag or commit of its repository (empty: its latest release)"
         required: false
         default: ""
 
@@ -55,7 +55,7 @@ concurrency:
 env:
   # The Prometheus loader the games start with (the patch has no entry points of its own): its latest release, which
   # is what players run, since the core asks GitHub for it on every launch. A manual run can build it from a
-  # prometheus-minecraft ref instead, to try a loader change before it's released.
+  # prometheus ref instead, to try a loader change before it's released.
   LOADER_REF: ${{ inputs.loader_ref }}
   # The JaCoCo the pom's unit tests use, for the games' agent and the coverage report.
   JACOCO: "0.8.14"
@@ -92,7 +92,7 @@ jobs:
       - name: Fetch lunar.jar
         shell: bash
         run: |
-          curl -fsSL --retry 5 --retry-all-errors -o lib/lunar_client.py https://raw.githubusercontent.com/prometheusreengineering/minecraft-lunar-data/main/scripts/lunar_client.py
+          curl -fsSL --retry 5 --retry-all-errors -o lib/lunar_client.py https://raw.githubusercontent.com/prometheusreengineering/lunar-data/main/scripts/lunar_client.py
           python3 -I lib/lunar_client.py jar lib/lunar.mock.jar
           unzip -p lib/lunar.mock.jar lunarBuildData.txt | sed -n 's/^lunarVersion=/Lunar /p' >> "$GITHUB_STEP_SUMMARY"
       - name: Build and unit test
@@ -134,12 +134,12 @@ jobs:
         if: env.LOADER_REF == ''
         env:
           GH_TOKEN: ${{ github.token }}
-          REPO: prometheusreengineering/prometheus-minecraft
+          REPO: prometheusreengineering/prometheus
         run: |
           tag="$(gh release view --repo "$REPO" --json tagName -q .tagName)"
           mkdir loader
           gh release download "$tag" --repo "$REPO" --dir loader \
-            --pattern 'prometheus-*-minecraft.jar' --pattern prometheus-core.jar --pattern prometheus-core.jar.sha256
+            --pattern 'prometheus-[0-9]*.jar' --pattern prometheus-core.jar --pattern prometheus-core.jar.sha256
           echo "$(cut -c1-64 loader/prometheus-core.jar.sha256)  loader/prometheus-core.jar" | sha256sum -c -
           rm loader/prometheus-core.jar.sha256
           curl -fsSL --retry 5 --retry-all-errors -o loader/patches.json "https://raw.githubusercontent.com/$REPO/main/patches.json"
@@ -147,7 +147,7 @@ jobs:
       - uses: actions/checkout@v7
         if: env.LOADER_REF != ''
         with:
-          repository: prometheusreengineering/prometheus-minecraft
+          repository: prometheusreengineering/prometheus
           ref: ${{ env.LOADER_REF }}
           path: loader-src
           persist-credentials: false
@@ -156,12 +156,12 @@ jobs:
         if: env.LOADER_REF != ''
         run: |
           lib="v$(sed -n 's:.*<minecraft-lib.version>\(.*\)</minecraft-lib.version>.*:\1:p' loader-src/pom.xml)"
-          git clone -q --depth 1 --branch "$lib" https://github.com/prometheusreengineering/minecraft-lib lib-src
+          git clone -q --depth 1 --branch "$lib" https://github.com/prometheusreengineering/lib lib-src
           mvn -B -f lib-src/pom.xml install -DskipTests -Dmaven.javadoc.skip=true -Dgpg.skip
           mvn -B -f loader-src/pom.xml -pl stage0,core -am package -DskipTests
           mkdir loader
-          cp loader-src/stage0/target/prometheus-*-minecraft.jar loader-src/core/target/prometheus-core.jar loader-src/patches.json loader/
-          echo "Prometheus loader from prometheus-minecraft@$LOADER_REF ($(git -C loader-src rev-parse --short HEAD)), minecraft-lib $lib" >> "$GITHUB_STEP_SUMMARY"
+          cp loader-src/stage0/target/prometheus-[0-9]*.jar loader-src/core/target/prometheus-core.jar loader-src/patches.json loader/
+          echo "Prometheus loader from prometheus@$LOADER_REF ($(git -C loader-src rev-parse --short HEAD)), minecraft-lib $lib" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: prometheus-loader
@@ -171,7 +171,7 @@ jobs:
       # fail every pull request.
       - uses: prometheusreengineering/.github/ci@v1
       - name: Fetch the recorded session
-        run: python3 -I "$PROMETHEUS_CI/recording.py" fetch prometheusreengineering/minecraft-lunar-data replay
+        run: python3 -I "$PROMETHEUS_CI/recording.py" fetch prometheusreengineering/lunar-data replay
       - uses: actions/upload-artifact@v7
         with:
           name: replay
@@ -206,7 +206,7 @@ jobs:
       - name: Fetch lunar.jar
         shell: bash
         run: |
-          curl -fsSL --retry 5 --retry-all-errors -o lib/lunar_client.py https://raw.githubusercontent.com/prometheusreengineering/minecraft-lunar-data/main/scripts/lunar_client.py
+          curl -fsSL --retry 5 --retry-all-errors -o lib/lunar_client.py https://raw.githubusercontent.com/prometheusreengineering/lunar-data/main/scripts/lunar_client.py
           python -I lib/lunar_client.py jar lib/lunar.mock.jar
       - name: Unit test
         run: mvn -B test

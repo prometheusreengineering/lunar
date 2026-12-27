@@ -51,7 +51,7 @@ import java.util.function.Consumer;
 /**
  * The patch, checked inside a running Lunar Client by <a href="https://github.com/prometheusreengineering/verity">Verity</a>;
  * a no-op in any game Verity didn't launch. The game is signed in to a recorded session of Lunar's servers
- * (minecraft-lunar-data), so Lunar logs in to its services by itself, which starts these checks.
+ * (lunar-data), so Lunar logs in to its services by itself, which starts these checks.
  * <p>
  * They call Lunar's own service stubs, as its menus do. The first launch makes a player's changes (an outfit, its
  * selection, the logo and Lunar+ colors, a badge, emotes and sprays) and locks the staff mods; the second, in the same
