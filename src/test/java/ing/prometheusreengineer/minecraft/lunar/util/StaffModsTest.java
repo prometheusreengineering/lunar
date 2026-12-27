@@ -41,6 +41,16 @@ class StaffModsTest {
         public static boolean staticFlag() { return true; }
     }
 
+    /** As in the builds that obfuscate the getters too. */
+    public static final class Renamed {
+        public static final Renamed XRAY = new Renamed();
+        private boolean available;
+        public String a() { return "Xray"; }
+        public int b() { return 1; }
+        public boolean c() { return available; }
+        public void d(boolean available) { this.available = available; }
+    }
+
     public static final class NoName {
         public static final NoName X = new NoName();
         public int getOrdinal() { return 0; }
@@ -109,6 +119,15 @@ class StaffModsTest {
             if ("Xray".equals(getName.invoke(staffMod.instance))) xray = true;
         }
         assertTrue(xray, "no Xray among " + staffMods.size() + " staff mod(s)");
+    }
+
+    @Test
+    void staffModsAreFoundWhenLunarIsSplitIntoMods(@TempDir Path dir) throws IOException {
+        List<StaffMods.StaffMod> staffMods = StaffMods.find(CosmeticService.class.getClassLoader());
+        assertFalse(staffMods.isEmpty());
+        try (URLClassLoader split = ChangedLunar.split(dir, staffMods.get(0).instance.getClass())) {
+            assertEquals(staffMods.size(), StaffMods.find(split).size());
+        }
     }
 
     @Test
@@ -184,6 +203,14 @@ class StaffModsTest {
         //already available: not set again
         for (StaffMods.StaffMod staffMod : staffMods) staffMod.makeAvailable();
         assertEquals(1, Shaped.XRAY.sets);
+    }
+
+    @Test
+    void theGettersNamesDoNotMatter() throws Exception {
+        List<StaffMods.StaffMod> staffMods = StaffMods.fromClass(Renamed.class);
+        assertEquals(1, staffMods.size());
+        staffMods.get(0).makeAvailable();
+        assertTrue(Renamed.XRAY.c());
     }
 
     @Test

@@ -1,6 +1,7 @@
 package ing.prometheusreengineer.minecraft.lunar.mixin;
 
 import ing.prometheusreengineer.minecraft.lunar.PrometheusLunar;
+import ing.prometheusreengineer.minecraft.lunar.RuntimePlugin;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
@@ -51,8 +52,12 @@ class MixinTargetsTest {
     }
 
     private static String config() throws IOException {
-        try (InputStream in = LOADER.getResourceAsStream("prometheus.lunar.mixins.json")) {
-            assertNotNull(in, "prometheus.lunar.mixins.json");
+        return config("prometheus.lunar.mixins.json");
+    }
+
+    private static String config(String name) throws IOException {
+        try (InputStream in = LOADER.getResourceAsStream(name)) {
+            assertNotNull(in, name);
             return new Scanner(in, StandardCharsets.UTF_8.name()).useDelimiter("\\A").next();
         }
     }
@@ -126,6 +131,14 @@ class MixinTargetsTest {
         assertTrue(json.matches("(?s).*\"required\"\\s*:\\s*false.*"), "required: false");
         assertTrue(json.matches("(?s).*\"defaultRequire\"\\s*:\\s*0\\b.*"), "defaultRequire: 0");
         assertTrue(json.matches("(?s).*\"package\"\\s*:\\s*\"" + Pattern.quote(PACKAGE) + "\".*"), "package");
+    }
+
+    /** Its classes are the build's copies of ours, in the same place under {@code standalone}. */
+    @Test
+    void theStandaloneConfigIsTheSameForTheCopies() throws IOException {
+        assertEquals(config().replace(PACKAGE, "ing.prometheusreengineer.minecraft.lunar.standalone.mixin"),
+                config("prometheus.lunar.standalone.mixins.json"));
+        assertTrue(config().contains("\"" + RuntimePlugin.class.getName() + "\""), "plugin");
     }
 
     @Test

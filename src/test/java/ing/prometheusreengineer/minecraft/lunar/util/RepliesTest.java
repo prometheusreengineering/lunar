@@ -58,6 +58,15 @@ class RepliesTest {
     }
 
     @Test
+    void theHelperIsFoundWhenLunarIsSplitIntoMods(@TempDir Path dir) throws IOException {
+        Method helper = Replies.find(CosmeticService.class.getClassLoader());
+        assertNotNull(helper);
+        try (URLClassLoader split = ChangedLunar.split(dir, helper.getDeclaringClass())) {
+            assertEquals(helper, Replies.find(split));
+        }
+    }
+
+    @Test
     void repliesGoThroughTheHelper() throws NoSuchMethodException {
         Replies.useHelper(RepliesTest.class.getMethod("submit", Object.class, RpcCallback.class));
         Capture<String> callback = new Capture<>();

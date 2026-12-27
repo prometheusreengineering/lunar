@@ -158,19 +158,69 @@
                     </execution>
                 </executions>
             </plugin>
-            <!-- verity-api goes into the jar, relocated, so it can't clash with another mod's copy. -->
+            <!-- Two jars are made here, the first only to be merged into the second, which ships.
+                 standalone: a copy of the patch's classes for Lunar on a stock Fabric Loader, where protobuf is in
+                 Lunar's own package (see RuntimePlugin). LegacyCosmetics isn't copied: the entry point starts it, and
+                 both copies finish what it started.
+                 shade: verity-api goes into the jar, relocated, so it can't clash with another mod's copy. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
                 <version>3.6.1</version>
                 <executions>
                     <execution>
+                        <id>standalone</id>
                         <phase>package</phase>
                         <goals>
                             <goal>shade</goal>
                         </goals>
                         <configuration>
                             <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <outputFile>${project.build.directory}/standalone/classes.jar</outputFile>
+                            <artifactSet>
+                                <includes>
+                                    <include>${project.groupId}:${project.artifactId}</include>
+                                </includes>
+                            </artifactSet>
+                            <filters>
+                                <filter>
+                                    <artifact>${project.groupId}:${project.artifactId}</artifact>
+                                    <includes>
+                                        <include>ing/prometheusreengineer/minecraft/lunar/mixin/**</include>
+                                        <include>ing/prometheusreengineer/minecraft/lunar/util/**</include>
+                                        <include>ing/prometheusreengineer/minecraft/lunar/verity/**</include>
+                                    </includes>
+                                    <excludes>
+                                        <exclude>ing/prometheusreengineer/minecraft/lunar/util/LegacyCosmetics*</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                            <relocations>
+                                <relocation>
+                                    <pattern>com.google.protobuf</pattern>
+                                    <shadedPattern>com.moonsworth.lunar.libs.protobuf</shadedPattern>
+                                </relocation>
+                                <relocation>
+                                    <pattern>ing.prometheusreengineer.minecraft.lunar</pattern>
+                                    <shadedPattern>ing.prometheusreengineer.minecraft.lunar.standalone</shadedPattern>
+                                    <excludes>
+                                        <exclude>ing.prometheusreengineer.minecraft.lunar.util.LegacyCosmetics*</exclude>
+                                    </excludes>
+                                </relocation>
+                            </relocations>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>shade</id>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <extraJars>
+                                <extraJar>${project.build.directory}/standalone/classes.jar</extraJar>
+                            </extraJars>
                             <artifactSet>
                                 <includes>
                                     <include>ing.prometheusreengineer.verity:verity-api</include>
