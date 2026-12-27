@@ -3,26 +3,16 @@ package ing.prometheusreengineer.minecraft.lunar.util;
 import com.lunarclient.websocket.cosmetic.v2.CosmeticService;
 import ing.prometheusreengineer.minecraft.log.Log;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import java.net.JarURLConnection;
-import java.net.URL;
-import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Enumeration;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.jar.JarEntry;
 import java.util.function.Supplier;
-import java.util.jar.JarFile;
-
 
 /**
  * Lunar only makes staff mods (ex: Xray) available when a server sends Apollo's EnableStaffModsMessage, and takes them
@@ -32,12 +22,11 @@ import java.util.jar.JarFile;
 public class StaffMods {
     private static final Log log = Log.get("lunar", "staff");
 
-    //staff mod classes are tiny, this skips reading most of the jar
+    //staff mod classes are tiny, this skips reading most of the others
     private static final int MAX_CLASS_SIZE = 4096;
     private static final byte[] XRAY = "Xray".getBytes(StandardCharsets.UTF_8);
-    private static final byte[] GET_ORDINAL = "getOrdinal".getBytes(StandardCharsets.UTF_8);
 
-    //package-private: tests set it so their logins don't scan lunar's jar
+    //package-private: tests set it so their logins don't search lunar's classes
     static boolean started;
     //the staff mods being kept unlocked, once found: the in-game checks lock them to see them come back
     public static volatile List<StaffMod> found;
@@ -61,7 +50,7 @@ public class StaffMods {
         executor.execute(() -> {
             List<StaffMod> staffMods = finder.get();
             if (staffMods.isEmpty()) {
-                log.warn("staff mods: none found in lunar's jar, they stay locked");
+                log.warn("staff mods: none found among lunar's classes, they stay locked");
                 executor.shutdown();
                 return;
             }
@@ -79,29 +68,18 @@ public class StaffMods {
         return executor;
     }
 
-    /** The staff mods in the jar {@code classLoader} has Lunar's classes from; none when it can't be searched. */
+    /** The staff mods among the classes of Lunar's {@code classLoader} has; none when they can't be searched. */
     static List<StaffMod> find(ClassLoader classLoader) {
         List<StaffMod> staffMods = new ArrayList<>();
 
-        try (JarFile jar = openLunarJar(classLoader)) {
-            Enumeration<JarEntry> entries = jar.entries();
-            while (entries.hasMoreElements()) {
-                JarEntry entry = entries.nextElement();
-                String name = entry.getName();
-                if (!name.startsWith("com/moonsworth/lunar/") || !name.endsWith(".class") || entry.getSize() > MAX_CLASS_SIZE) {
-                    continue;
+        try {
+            for (Class<?> candidate : LunarClasses.find(classLoader, MAX_CLASS_SIZE, XRAY)) {
+                try {
+                    staffMods.addAll(fromClass(candidate));
+                } catch (LinkageError e) {
+                    // the Xray mod's own classes match too, and can name classes this class path doesn't have
+                    log.debug("staff mods: skipped %s: %s", candidate.getName(), e.toString());
                 }
-
-                byte[] bytes;
-                try (InputStream is = jar.getInputStream(entry)) {
-                    bytes = readAll(is);
-                }
-                if (!contains(bytes, XRAY) || !contains(bytes, GET_ORDINAL)) {
-                    continue;
-                }
-
-                String className = name.substring(0, name.length() - ".class".length()).replace('/', '.');
-                staffMods.addAll(fromClass(Class.forName(className, false, classLoader)));
             }
         } catch (Throwable e) {
             log.error("staff mods: search failed, most likely because lunar changed; they stay locked", e);
@@ -111,21 +89,15 @@ public class StaffMods {
     }
 
     /**
-     * The staff mod class looks like: {@code public static final StaffMod XRAY = new StaffMod("Xray", 1);} with
-     * {@code getName()}, {@code getOrdinal()} and an obfuscated boolean getter/setter for availability.
+     * The staff mod class looks like: {@code public static final StaffMod XRAY = new StaffMod("Xray", 1);} with one
+     * getter each for its name, its ordinal and whether it's available, and a setter for the last. Lunar obfuscates all
+     * four names in some builds, so they're told apart by type.
      */
     static List<StaffMod> fromClass(Class<?> clazz) throws ReflectiveOperationException {
         List<StaffMod> staffMods = new ArrayList<>();
 
-        try {
-            if (clazz.getDeclaredMethod("getName").getReturnType() != String.class
-                    || clazz.getDeclaredMethod("getOrdinal").getReturnType() != int.class) {
-                return staffMods;
-            }
-        } catch (NoSuchMethodException e) {
-            return staffMods;
-        }
-
+        int names = 0;
+        int ordinals = 0;
         Method getter = null;
         Method setter = null;
         for (Method method : clazz.getDeclaredMethods()) {
@@ -133,16 +105,21 @@ public class StaffMods {
                 continue;
             }
 
+            Class<?> type = method.getReturnType();
             Class<?>[] parameters = method.getParameterTypes();
-            if (method.getReturnType() == boolean.class && parameters.length == 0) {
+            if (parameters.length == 0 && type == String.class) {
+                names++;
+            } else if (parameters.length == 0 && type == int.class) {
+                ordinals++;
+            } else if (parameters.length == 0 && type == boolean.class) {
                 if (getter != null) return staffMods;
                 getter = method;
-            } else if (method.getReturnType() == void.class && parameters.length == 1 && parameters[0] == boolean.class) {
+            } else if (type == void.class && parameters.length == 1 && parameters[0] == boolean.class) {
                 if (setter != null) return staffMods;
                 setter = method;
             }
         }
-        if (getter == null || setter == null) {
+        if (names != 1 || ordinals != 1 || getter == null || setter == null) {
             return staffMods;
         }
         getter.setAccessible(true);
@@ -157,44 +134,6 @@ public class StaffMods {
         }
 
         return staffMods;
-    }
-
-    private static JarFile openLunarJar(ClassLoader classLoader) throws IOException {
-        URL url = classLoader.getResource(CosmeticService.class.getName().replace('.', '/') + ".class");
-        if (url == null) {
-            throw new IOException("Could not locate Lunar's classes.");
-        }
-
-        URLConnection connection = url.openConnection();
-        if (!(connection instanceof JarURLConnection)) {
-            throw new IOException("Lunar's classes are not in a jar: " + url);
-        }
-
-        //our own copy, the cached one is shared with the class loader and must not be closed
-        connection.setUseCaches(false);
-        return ((JarURLConnection) connection).getJarFile();
-    }
-
-    private static byte[] readAll(InputStream is) throws IOException {
-        ByteArrayOutputStream os = new ByteArrayOutputStream();
-        byte[] buffer = new byte[4096];
-        int read;
-        while ((read = is.read(buffer)) != -1) {
-            os.write(buffer, 0, read);
-        }
-        return os.toByteArray();
-    }
-
-    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-    private static boolean contains(byte[] haystack, byte[] needle) {
-        outer:
-        for (int i = 0; i <= haystack.length - needle.length; i++) {
-            for (int j = 0; j < needle.length; j++) {
-                if (haystack[i + j] != needle[j]) continue outer;
-            }
-            return true;
-        }
-        return false;
     }
 
     public static class StaffMod {
